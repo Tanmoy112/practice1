@@ -335,7 +335,472 @@ describe('ApiComponent - Task 3: Mock API Call', () => {
       
       await waitFor(() => {
         expect(screen.getByTestId('success-data')).toBeInTheDocument();
+      }, { timeout: 3000       });
+    });
+  });
+
+  describe('Username Input Field Test', () => {
+    test('should render username input field', () => {
+      const mockFetchData = jest.fn(() => Promise.resolve({ data: 'test' }));
+      render(<ApiComponent fetchData={mockFetchData} />);
+      
+      const usernameInput = screen.getByTestId('username-input');
+      expect(usernameInput).toBeInTheDocument();
+      expect(usernameInput).toHaveAttribute('type', 'text');
+      expect(usernameInput).toHaveAttribute('placeholder', 'Enter username to search');
+    });
+
+    test('should update username input value on change', () => {
+      const mockFetchData = jest.fn(() => Promise.resolve({ data: 'test' }));
+      render(<ApiComponent fetchData={mockFetchData} />);
+      
+      const usernameInput = screen.getByTestId('username-input');
+      
+      fireEvent.change(usernameInput, { target: { value: 'johndoe' } });
+      
+      expect(usernameInput).toHaveValue('johndoe');
+    });
+
+    test('should handle username input with multiple characters', () => {
+      const mockFetchData = jest.fn(() => Promise.resolve({ data: 'test' }));
+      render(<ApiComponent fetchData={mockFetchData} />);
+      
+      const usernameInput = screen.getByTestId('username-input');
+      
+      fireEvent.change(usernameInput, { target: { value: 'testuser123' } });
+      expect(usernameInput).toHaveValue('testuser123');
+      
+      fireEvent.change(usernameInput, { target: { value: 'another_user' } });
+      expect(usernameInput).toHaveValue('another_user');
+    });
+
+    test('should allow clearing username input', () => {
+      const mockFetchData = jest.fn(() => Promise.resolve({ data: 'test' }));
+      render(<ApiComponent fetchData={mockFetchData} />);
+      
+      const usernameInput = screen.getByTestId('username-input');
+      
+      fireEvent.change(usernameInput, { target: { value: 'johndoe' } });
+      expect(usernameInput).toHaveValue('johndoe');
+      
+      fireEvent.change(usernameInput, { target: { value: '' } });
+      expect(usernameInput).toHaveValue('');
+    });
+
+    test('should pass username to fetchData function when provided', async () => {
+      const mockFetchData = jest.fn((username) => 
+        Promise.resolve({ username, data: 'test' })
+      );
+      
+      render(<ApiComponent fetchData={mockFetchData} />);
+      
+      // Wait for initial mount call
+      await waitFor(() => {
+        expect(mockFetchData).toHaveBeenCalled();
+      });
+      
+      const usernameInput = screen.getByTestId('username-input');
+      fireEvent.change(usernameInput, { target: { value: 'testuser' } });
+      
+      const fetchButton = screen.getByTestId('fetch-button');
+      fireEvent.click(fetchButton);
+      
+      await waitFor(() => {
+        expect(mockFetchData).toHaveBeenCalledWith('testuser');
+      });
+    });
+
+    test('should pass empty string to fetchData when username is empty', async () => {
+      const mockFetchData = jest.fn((username) => 
+        Promise.resolve({ username, data: 'test' })
+      );
+      
+      render(<ApiComponent fetchData={mockFetchData} />);
+      
+      // Wait for initial mount call
+      await waitFor(() => {
+        expect(mockFetchData).toHaveBeenCalled();
+      });
+      
+      const fetchButton = screen.getByTestId('fetch-button');
+      fireEvent.click(fetchButton);
+      
+      await waitFor(() => {
+        // Should be called with empty string
+        expect(mockFetchData).toHaveBeenCalledWith('');
+      });
+    });
+
+    test('should display username in success data when username is provided', async () => {
+      const mockFetchData = jest.fn(() => Promise.resolve({ data: 'success' }));
+      
+      render(<ApiComponent fetchData={mockFetchData} />);
+      
+      // Wait for initial fetch to complete
+      await waitFor(() => {
+        expect(mockFetchData).toHaveBeenCalled();
+      });
+      
+      const usernameInput = screen.getByTestId('username-input');
+      fireEvent.change(usernameInput, { target: { value: 'johndoe' } });
+      
+      const fetchButton = screen.getByTestId('fetch-button');
+      fireEvent.click(fetchButton);
+      
+      await waitFor(() => {
+        const usernameDisplay = screen.getByTestId('username-display');
+        expect(usernameDisplay).toBeInTheDocument();
+        expect(usernameDisplay).toHaveTextContent('Username: johndoe');
+      });
+    });
+
+    test('should not display username when username is empty', async () => {
+      const mockFetchData = jest.fn(() => Promise.resolve({ data: 'success' }));
+      
+      render(<ApiComponent fetchData={mockFetchData} />);
+      
+      await waitFor(() => {
+        expect(screen.getByTestId('success-data')).toBeInTheDocument();
+      });
+      
+      const usernameDisplay = screen.queryByTestId('username-display');
+      expect(usernameDisplay).not.toBeInTheDocument();
+    });
+
+    test('should maintain username value during fetch operations', async () => {
+      const mockFetchData = jest.fn(() => 
+        new Promise(resolve => setTimeout(() => resolve({ data: 'test' }), 100))
+      );
+      
+      render(<ApiComponent fetchData={mockFetchData} />);
+      
+      const usernameInput = screen.getByTestId('username-input');
+      fireEvent.change(usernameInput, { target: { value: 'persistent_user' } });
+      
+      const fetchButton = screen.getByTestId('fetch-button');
+      fireEvent.click(fetchButton);
+      
+      // Username should still be there during loading
+      expect(usernameInput).toHaveValue('persistent_user');
+      
+      await waitFor(() => {
+        expect(screen.getByTestId('success-data')).toBeInTheDocument();
+      });
+      
+      // Username should still be there after fetch completes
+      expect(usernameInput).toHaveValue('persistent_user');
+    });
+
+    test('should update username and refetch data correctly', async () => {
+      const mockFetchData = jest.fn((username) => 
+        Promise.resolve({ username, data: 'test' })
+      );
+      
+      render(<ApiComponent fetchData={mockFetchData} />);
+      
+      await waitFor(() => {
+        expect(mockFetchData).toHaveBeenCalled();
+      });
+      
+      const usernameInput = screen.getByTestId('username-input');
+      const fetchButton = screen.getByTestId('fetch-button');
+      
+      // First fetch with username1
+      fireEvent.change(usernameInput, { target: { value: 'user1' } });
+      fireEvent.click(fetchButton);
+      
+      await waitFor(() => {
+        expect(mockFetchData).toHaveBeenCalledWith('user1');
+      });
+      
+      // Second fetch with username2
+      fireEvent.change(usernameInput, { target: { value: 'user2' } });
+      fireEvent.click(fetchButton);
+      
+      await waitFor(() => {
+        expect(mockFetchData).toHaveBeenCalledWith('user2');
+      });
+      
+      // Verify username display updated
+      const usernameDisplay = screen.getByTestId('username-display');
+      expect(usernameDisplay).toHaveTextContent('Username: user2');
+    });
+
+    test('should handle username input with special characters', () => {
+      const mockFetchData = jest.fn(() => Promise.resolve({ data: 'test' }));
+      render(<ApiComponent fetchData={mockFetchData} />);
+      
+      const usernameInput = screen.getByTestId('username-input');
+      
+      fireEvent.change(usernameInput, { target: { value: 'user_name-123.test' } });
+      expect(usernameInput).toHaveValue('user_name-123.test');
+    });
+
+    test('should have proper label and aria-label for accessibility', () => {
+      const mockFetchData = jest.fn(() => Promise.resolve({ data: 'test' }));
+      render(<ApiComponent fetchData={mockFetchData} />);
+      
+      const usernameInput = screen.getByTestId('username-input');
+      const label = screen.getByText('Search Username:');
+      
+      expect(label).toBeInTheDocument();
+      expect(usernameInput).toHaveAttribute('aria-label', 'Username input');
+      expect(usernameInput).toHaveAttribute('id', 'username-input');
+    });
+  });
+
+  describe('Submit Form to JSON Server Test', () => {
+    test('should render submit form when submitData prop is provided', () => {
+      const mockFetchData = jest.fn(() => Promise.resolve({ data: 'test' }));
+      const mockSubmitData = jest.fn(() => Promise.resolve({ id: 1 }));
+      
+      render(<ApiComponent fetchData={mockFetchData} submitData={mockSubmitData} />);
+      
+      const submitForm = screen.getByTestId('submit-form');
+      expect(submitForm).toBeInTheDocument();
+      
+      expect(screen.getByTestId('name-input')).toBeInTheDocument();
+      expect(screen.getByTestId('form-username-input')).toBeInTheDocument();
+      expect(screen.getByTestId('email-input')).toBeInTheDocument();
+      expect(screen.getByTestId('submit-button')).toBeInTheDocument();
+    });
+
+    test('should not render submit form when submitData prop is not provided', () => {
+      const mockFetchData = jest.fn(() => Promise.resolve({ data: 'test' }));
+      
+      render(<ApiComponent fetchData={mockFetchData} />);
+      
+      const submitForm = screen.queryByTestId('submit-form');
+      expect(submitForm).not.toBeInTheDocument();
+    });
+
+    test('should update form input values on change', () => {
+      const mockFetchData = jest.fn(() => Promise.resolve({ data: 'test' }));
+      const mockSubmitData = jest.fn(() => Promise.resolve({ id: 1 }));
+      
+      render(<ApiComponent fetchData={mockFetchData} submitData={mockSubmitData} />);
+      
+      const nameInput = screen.getByTestId('name-input');
+      const usernameInput = screen.getByTestId('form-username-input');
+      const emailInput = screen.getByTestId('email-input');
+      
+      fireEvent.change(nameInput, { target: { value: 'Test User' } });
+      fireEvent.change(usernameInput, { target: { value: 'testuser' } });
+      fireEvent.change(emailInput, { target: { value: 'test@example.com' } });
+      
+      expect(nameInput).toHaveValue('Test User');
+      expect(usernameInput).toHaveValue('testuser');
+      expect(emailInput).toHaveValue('test@example.com');
+    });
+
+    test('should call submitData function on form submit', async () => {
+      const mockFetchData = jest.fn(() => Promise.resolve({ data: 'test' }));
+      const mockSubmitData = jest.fn(() => Promise.resolve({ id: 1, name: 'Test User' }));
+      
+      render(<ApiComponent fetchData={mockFetchData} submitData={mockSubmitData} />);
+      
+      await waitFor(() => {
+        expect(mockFetchData).toHaveBeenCalled();
+      });
+      
+      const nameInput = screen.getByTestId('name-input');
+      const usernameInput = screen.getByTestId('form-username-input');
+      const emailInput = screen.getByTestId('email-input');
+      const submitButton = screen.getByTestId('submit-button');
+      
+      fireEvent.change(nameInput, { target: { value: 'Test User' } });
+      fireEvent.change(usernameInput, { target: { value: 'testuser' } });
+      fireEvent.change(emailInput, { target: { value: 'test@example.com' } });
+      
+      fireEvent.click(submitButton);
+      
+      await waitFor(() => {
+        expect(mockSubmitData).toHaveBeenCalledTimes(1);
+        expect(mockSubmitData).toHaveBeenCalledWith({
+          name: 'Test User',
+          username: 'testuser',
+          email: 'test@example.com'
+        });
+      });
+    });
+
+    test('should show loading state while submitting', async () => {
+      const mockFetchData = jest.fn(() => Promise.resolve({ data: 'test' }));
+      const mockSubmitData = jest.fn(() => 
+        new Promise(resolve => setTimeout(() => resolve({ id: 1 }), 100))
+      );
+      
+      render(<ApiComponent fetchData={mockFetchData} submitData={mockSubmitData} />);
+      
+      await waitFor(() => {
+        expect(mockFetchData).toHaveBeenCalled();
+      });
+      
+      const nameInput = screen.getByTestId('name-input');
+      const usernameInput = screen.getByTestId('form-username-input');
+      const emailInput = screen.getByTestId('email-input');
+      const submitButton = screen.getByTestId('submit-button');
+      
+      fireEvent.change(nameInput, { target: { value: 'Test User' } });
+      fireEvent.change(usernameInput, { target: { value: 'testuser' } });
+      fireEvent.change(emailInput, { target: { value: 'test@example.com' } });
+      
+      fireEvent.click(submitButton);
+      
+      expect(submitButton).toBeDisabled();
+      expect(submitButton).toHaveTextContent('Submitting...');
+      
+      await waitFor(() => {
+        expect(submitButton).not.toBeDisabled();
+      });
+    });
+
+    test('should show success message after successful submit', async () => {
+      const mockFetchData = jest.fn(() => Promise.resolve({ data: 'test' }));
+      const mockSubmitData = jest.fn(() => Promise.resolve({ id: 1 }));
+      
+      render(<ApiComponent fetchData={mockFetchData} submitData={mockSubmitData} />);
+      
+      await waitFor(() => {
+        expect(mockFetchData).toHaveBeenCalled();
+      });
+      
+      const nameInput = screen.getByTestId('name-input');
+      const usernameInput = screen.getByTestId('form-username-input');
+      const emailInput = screen.getByTestId('email-input');
+      const submitButton = screen.getByTestId('submit-button');
+      
+      fireEvent.change(nameInput, { target: { value: 'Test User' } });
+      fireEvent.change(usernameInput, { target: { value: 'testuser' } });
+      fireEvent.change(emailInput, { target: { value: 'test@example.com' } });
+      
+      fireEvent.click(submitButton);
+      
+      await waitFor(() => {
+        const successMessage = screen.getByTestId('submit-success-message');
+        expect(successMessage).toBeInTheDocument();
+        expect(successMessage).toHaveTextContent('User added successfully!');
+      });
+    });
+
+    test('should clear form after successful submit', async () => {
+      const mockFetchData = jest.fn(() => Promise.resolve({ data: 'test' }));
+      const mockSubmitData = jest.fn(() => Promise.resolve({ id: 1 }));
+      
+      render(<ApiComponent fetchData={mockFetchData} submitData={mockSubmitData} />);
+      
+      await waitFor(() => {
+        expect(mockFetchData).toHaveBeenCalled();
+      });
+      
+      const nameInput = screen.getByTestId('name-input');
+      const usernameInput = screen.getByTestId('form-username-input');
+      const emailInput = screen.getByTestId('email-input');
+      const submitButton = screen.getByTestId('submit-button');
+      
+      fireEvent.change(nameInput, { target: { value: 'Test User' } });
+      fireEvent.change(usernameInput, { target: { value: 'testuser' } });
+      fireEvent.change(emailInput, { target: { value: 'test@example.com' } });
+      
+      fireEvent.click(submitButton);
+      
+      await waitFor(() => {
+        expect(mockSubmitData).toHaveBeenCalled();
+      });
+      
+      // Form should be cleared after success
+      await waitFor(() => {
+        expect(nameInput).toHaveValue('');
+        expect(usernameInput).toHaveValue('');
+        expect(emailInput).toHaveValue('');
       }, { timeout: 3000 });
+    });
+
+    test('should show error message when submit fails', async () => {
+      const mockFetchData = jest.fn(() => Promise.resolve({ data: 'test' }));
+      const mockSubmitData = jest.fn(() => Promise.reject(new Error('Submission failed')));
+      
+      render(<ApiComponent fetchData={mockFetchData} submitData={mockSubmitData} />);
+      
+      await waitFor(() => {
+        expect(mockFetchData).toHaveBeenCalled();
+      });
+      
+      const nameInput = screen.getByTestId('name-input');
+      const usernameInput = screen.getByTestId('form-username-input');
+      const emailInput = screen.getByTestId('email-input');
+      const submitButton = screen.getByTestId('submit-button');
+      
+      fireEvent.change(nameInput, { target: { value: 'Test User' } });
+      fireEvent.change(usernameInput, { target: { value: 'testuser' } });
+      fireEvent.change(emailInput, { target: { value: 'test@example.com' } });
+      
+      fireEvent.click(submitButton);
+      
+      await waitFor(() => {
+        const errorMessage = screen.getByTestId('error-message');
+        expect(errorMessage).toBeInTheDocument();
+        expect(errorMessage).toHaveTextContent('Error: Submission failed');
+      });
+      
+      // Form should not be cleared on error
+      expect(nameInput).toHaveValue('Test User');
+    });
+
+    test('should refresh data after successful submit', async () => {
+      const mockFetchData = jest.fn(() => Promise.resolve({ data: 'test' }));
+      const mockSubmitData = jest.fn(() => Promise.resolve({ id: 1 }));
+      
+      render(<ApiComponent fetchData={mockFetchData} submitData={mockSubmitData} />);
+      
+      await waitFor(() => {
+        expect(mockFetchData).toHaveBeenCalledTimes(1);
+      });
+      
+      const nameInput = screen.getByTestId('name-input');
+      const usernameInput = screen.getByTestId('form-username-input');
+      const emailInput = screen.getByTestId('email-input');
+      const submitButton = screen.getByTestId('submit-button');
+      
+      fireEvent.change(nameInput, { target: { value: 'Test User' } });
+      fireEvent.change(usernameInput, { target: { value: 'testuser' } });
+      fireEvent.change(emailInput, { target: { value: 'test@example.com' } });
+      
+      fireEvent.click(submitButton);
+      
+      await waitFor(() => {
+        expect(mockSubmitData).toHaveBeenCalled();
+      });
+      
+      // Should refresh data after submit (check fetchData is called again)
+      await waitFor(() => {
+        expect(mockFetchData).toHaveBeenCalledTimes(2);
+      }, { timeout: 3000 });
+    });
+
+    test('should require all form fields', () => {
+      const mockFetchData = jest.fn(() => Promise.resolve({ data: 'test' }));
+      const mockSubmitData = jest.fn(() => Promise.resolve({ id: 1 }));
+      
+      render(<ApiComponent fetchData={mockFetchData} submitData={mockSubmitData} />);
+      
+      const nameInput = screen.getByTestId('name-input');
+      const usernameInput = screen.getByTestId('form-username-input');
+      const emailInput = screen.getByTestId('email-input');
+      
+      expect(nameInput).toHaveAttribute('required');
+      expect(usernameInput).toHaveAttribute('required');
+      expect(emailInput).toHaveAttribute('required');
+    });
+
+    test('should validate email input type', () => {
+      const mockFetchData = jest.fn(() => Promise.resolve({ data: 'test' }));
+      const mockSubmitData = jest.fn(() => Promise.resolve({ id: 1 }));
+      
+      render(<ApiComponent fetchData={mockFetchData} submitData={mockSubmitData} />);
+      
+      const emailInput = screen.getByTestId('email-input');
+      expect(emailInput).toHaveAttribute('type', 'email');
     });
   });
 });

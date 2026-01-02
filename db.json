@@ -1,0 +1,50 @@
+{
+  "users": [
+    {
+      "id": "1",
+      "username": "johndoe",
+      "name": "John Doe",
+      "email": "john.doe@example.com",
+      "status": "active",
+      "createdAt": "2024-01-15T10:30:00.000Z"
+    },
+    {
+      "id": "2",
+      "username": "janedoe",
+      "name": "Jane Doe",
+      "email": "jane.doe@example.com",
+      "status": "active",
+      "createdAt": "2024-01-16T14:20:00.000Z"
+    },
+    {
+      "id": "3",
+      "username": "bobsmith",
+      "name": "Bob Smith",
+      "email": "bob.smith@example.com",
+      "status": "inactive",
+      "createdAt": "2024-01-17T09:15:00.000Z"
+    },
+    {
+      "id": "8730",
+      "name": "Tanmoy",
+      "username": "tanmoy@44",
+      "email": "tanmoy@gmail.com",
+      "status": "active",
+      "createdAt": "2025-12-17T09:31:55.558Z"
+    }
+  ],
+  "posts": [
+    {
+      "id": "1",
+      "title": "First Post",
+      "content": "This is the first post",
+      "userId": 1
+    },
+    {
+      "id": "2",
+      "title": "Second Post",
+      "content": "This is the second post",
+      "userId": 2
+    }
+  ]
+}
